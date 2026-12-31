@@ -1,0 +1,8 @@
+
+// One fixed key, from the repository's secret SIGNING_KEY. Without it the build stops: another key could never update an installed app.
+def pw = System.getenv('DARBI_KEY_PASS')
+if (!pw) throw new GradleException('SIGNING_KEY is missing')
+android {
+    signingConfigs { fixed { storeFile file(System.getenv('DARBI_KEY_FILE')); storePassword pw; keyAlias 'darbi'; keyPassword pw } }
+    buildTypes { debug { signingConfig signingConfigs.fixed }; release { signingConfig signingConfigs.fixed; minifyEnabled false } }
+}

@@ -1,0 +1,17 @@
+# أي تعديل على index.html ينزل وحده في تطبيق دربي المثبت، بدون إعادة تثبيت.
+name: Page
+on:
+  push:
+    branches: [main]
+    paths: [index.html, .github/workflows/page.yml]
+permissions:
+  contents: write
+concurrency: page
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: PAGE_ONLY=1 WEB_DIR=.. node prepare.mjs && bash push-files.sh android-web www/version.json www/index.*.html
+        working-directory: android-app

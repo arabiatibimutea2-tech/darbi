@@ -1,0 +1,15 @@
+{
+  "appId": "com.darbi.myplan",
+  "appName": "دربي",
+  "webDir": "www",
+  "backgroundColor": "#eef1f6",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_bell",
+      "iconColor": "#27548A"
+    }
+  }
+}

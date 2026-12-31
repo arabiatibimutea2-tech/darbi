@@ -1,0 +1,88 @@
+// الجسر بين «دربي» وأندرويد: المنبهات، حفظ الملفات، وزر الرجوع. لا يحتوي أي بيانات شخصية.
+(function(){
+'use strict';
+var C=window.Capacitor, P=(C&&C.Plugins)||{}, LN=P.LocalNotifications, CH='alarm_v1', CAP_RUN=900001, CAP_END=900002;
+var perm='default', items=null, timer=null, lastSig='', asked=false, cap=null, queue=Promise.resolve();
+var PL=null, W=null, wT=null, wSig='', wQ=Promise.resolve(), started=Date.now(), checkedAt=0;
+function later(f){queue=queue.then(f).catch(function(e){console.error('NATIVE',e&&e.message||e)}); return queue;}
+function mapPerm(r){var d=r&&r.display; return d==='granted'?'granted':d==='denied'?'denied':'default';}
+function readPerm(){return LN.checkPermissions().then(function(r){perm=mapPerm(r); return perm;});}
+function idOf(s){var x=2166136261; for(var i=0;i<s.length;i++){x^=s.charCodeAt(i); x=Math.imul(x,16777619);} return 1000000+((x>>>0)%2000000000);}
+function note(id,title,body,at,extra){var o={id:id,title:title,body:body,channelId:CH,extra:extra||{}}; if(at) o.schedule={at:new Date(at),allowWhileIdle:true}; return o;}
+
+function sync(){
+  if(!items||!LN) return Promise.resolve();
+  var now=Date.now(), L=items().map(function(it){return {it:it,at:it.at-it.lead*60000};}).filter(function(x){return x.at>now+1000;}).sort(function(a,b){return a.at-b.at;}).slice(0,200);
+  return readPerm().then(function(){
+    if(perm==='default'&&L.length&&!asked){asked=true; return LN.requestPermissions().then(function(r){perm=mapPerm(r);});}
+  }).then(function(){
+    if(perm!=='granted') return;
+    var sig=JSON.stringify(L.map(function(x){return [x.it.key,x.at,x.it.title,x.it.body];})); if(sig===lastSig) return;
+    return LN.getPending().then(function(r){
+      var old=r.notifications.filter(function(x){return x.id>=1000000;}).map(function(x){return {id:x.id};});
+      return old.length?LN.cancel({notifications:old}):null;
+    }).then(function(){
+      return L.length?LN.schedule({notifications:L.map(function(x){return note(idOf(x.it.key),(x.it.loud?'⏰ ':'تذكير: ')+x.it.title,x.it.body,x.at,{key:x.it.key});})}):null;
+    }).then(function(){lastSig=sig;});
+  });
+}
+
+/* التطبيق يستعمل Notification للإذن والتجربة فقط. المواعيد يجدولها أندرويد نفسه، فترن والتطبيق مغلق. */
+function N(title,o){ if(/^test:/.test(o&&o.tag||'')) later(function(){return LN.schedule({notifications:[note(900003,title,o.body)]});}); }
+N.requestPermission=function(cb){return LN.requestPermissions().then(function(r){perm=mapPerm(r); lastSig=''; NATIVE.changed(); if(cap) NATIVE.capEnd(cap); if(cb) cb(perm); return perm;});};
+Object.defineProperty(N,'permission',{get:function(){return perm;}});
+
+/* الودجت: ننقل ما شُطب أو أضيف فيه إلى التطبيق أولًا، ثم نرسل له آخر حالة. */
+function wLater(f){wQ=wQ.then(f).catch(function(e){console.error('WIDGET',e&&e.message||e)}); return wQ;}
+function push(){ clearTimeout(wT); if(!PL||!W||!W.ready()) return Promise.resolve(); return wLater(function(){ return W.snap().then(function(d){ var sig=d.snap+d.icons.length; if(sig===wSig) return; return PL.widget(d).then(function(){wSig=sig;}); }); }); }
+function pull(){ if(!PL||!W) return Promise.resolve(); if(!W.ready()){ setTimeout(pull,300); return Promise.resolve(); }
+  return wLater(function(){ return PL.ops().then(function(r){ NATIVE.api=r.api||1; var L=JSON.parse(r.ops||'[]'); if(!L.length&&!r.go) return; W.apply(L,r.go); wSig='';
+    if(L.length) return new Promise(function(ok){setTimeout(ok,500);}).then(function(){return PL.opsDone({upTo:String(L[L.length-1].n)});}); }); }).then(push); }
+/* تعديلات «دربي» تنزل وحدها. إن وصلت والتطبيق فُتح للتو نعرضها فورًا، وإلا فعند الفتح التالي. */
+function update(){ if(!PL||Date.now()-checkedAt<18e5||navigator.onLine===false) return; checkedAt=Date.now(); PL.update({}).then(function(r){ if(!r.ready||!W) return;
+  if(Date.now()-started<12000&&W.ready()&&!W.editing()&&!document.querySelector('.alarmov')) pull().then(function(){PL.reload();}); else W.toast('وصل تحديث لدربي، يظهر عند فتح التطبيق المرة القادمة'); }).catch(function(){}); }
+
+var NATIVE=window.NATIVE={
+  on:!!(C&&C.isNativePlatform&&C.isNativePlatform()&&LN),
+  watch:function(f){items=f;},
+  changed:function(){ if(!this.on) return; clearTimeout(timer); timer=setTimeout(function(){later(sync);},1200); clearTimeout(wT); wT=setTimeout(push,900); },
+  widget:function(o){W=o;},
+  api:1,
+  pin:function(kind){return PL&&PL.pin?PL.pin({kind:kind||'tasks'}).then(function(r){return r.ok;}).catch(function(){return false;}):Promise.resolve(false);},
+  push:push, pull:pull,
+  hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
+  capEnd:function(c){ if(!c&&document.hidden) return; cap=c; later(function(){
+    return LN.cancel({notifications:[{id:CAP_END}]}).then(function(){
+      if(c&&!c.paused&&perm==='granted'&&c.end>Date.now()) return LN.schedule({notifications:[note(CAP_END,'انتهت الكبسولة',c.text,c.end)]});
+    }); }); },
+  capRun:function(c,body){ if(perm==='granted') later(function(){ var x=note(CAP_RUN,'⏳ كبسولة: '+c.text,body); x.channelId='timer_v1'; return LN.schedule({notifications:[x]}); }); },
+  capRunOff:function(){ if(this.on) later(function(){return LN.removeDeliveredNotifications({notifications:[{id:CAP_RUN,title:'',body:''}]});}); },
+  save:function(name,blob){
+    return new Promise(function(ok,no){var r=new FileReader(); r.onload=function(){ok(String(r.result).split(',')[1]||'')}; r.onerror=no; r.readAsDataURL(blob);}).then(function(data){
+      var F=P.Filesystem, d=new Date(), stamp='-'+d.getHours()+'-'+d.getMinutes()+'-'+d.getSeconds();
+      function keep(nm){return F.writeFile({path:'دربي/'+nm,data:data,directory:'DOCUMENTS',recursive:true});}
+      return keep(name).catch(function(){return keep(name.replace(/(\.\w+)$/,stamp+'$1'));}).then(function(){return true;},function(){return false;}).then(function(kept){
+        return F.writeFile({path:name,data:data,directory:'CACHE'}).then(function(f){return P.Share.share({title:name,files:[f.uri]});}).catch(function(e){ if(!kept){ if(/cancel/i.test(e&&e.message||'')) e.code='declined'; throw e; } });
+      });
+    });
+  }
+};
+if(!NATIVE.on) return;
+window.Notification=N;
+LN.createChannel({id:CH,name:'المنبهات والتذكيرات',importance:5,visibility:1,sound:'alarm.ogg',vibration:true}).catch(function(){});
+LN.createChannel({id:'timer_v1',name:'الكبسولة الجارية',importance:2,visibility:1}).catch(function(){});
+readPerm().catch(function(){});
+PL=C.registerPlugin?C.registerPlugin('Planner'):P.Planner;
+if(PL){ PL.addListener('ops',function(){pull();});
+  addEventListener('load',function(){ setTimeout(pull,50); setTimeout(function(){PL.booted(); update();},1500); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) push(); else {pull(); update();} }); }
+document.addEventListener('visibilitychange',function(){if(!document.hidden) readPerm().then(function(){NATIVE.changed();});});
+P.App.addListener('backButton',function(e){
+  var pad=document.querySelector('#overlay');
+  if(document.querySelector('.alarmov')) return;
+  if(document.querySelector('.tpop')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return;}
+  if(pad&&pad.firstChild){ // لوحة القلم: زر «إلغاء» فيها يسأل قبل تجاهل الرسم
+    var b=[].filter.call(pad.querySelectorAll('button'),function(x){return /^(إلغاء|إغلاق|تجاهل)/.test(x.textContent.trim());})[0]; if(b) b.click(); return; }
+  if(e.canGoBack) history.back(); else P.App.minimizeApp();
+});
+})();

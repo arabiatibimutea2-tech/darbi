@@ -1,0 +1,114 @@
+// تجربة حقيقية على محاكي أندرويد ببيانات وهمية: استعادة، تعديل، حفظ، منبه والتطبيق مغلق.
+import { _android } from 'playwright-core';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+const PKG = 'com.darbi.myplan', adb = c => execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 5e7 }), wait = ms => new Promise(r => setTimeout(r, ms));
+fs.mkdirSync('shots', { recursive: true });
+process.on('uncaughtException', e => { console.log('STOPPED', e.message); try { console.log(execSync("adb logcat -d -t 4000 | grep -E 'FATAL|AndroidRuntime|libc  |DEBUG  |crash|lowmemory|lmkd|ActivityManager: (Kill|Process)|chromium|died|OutOfMemory' | tail -80", { encoding: 'utf8', timeout: 20000 })); } catch {} process.exit(1); });
+let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'PASS ' : 'FAIL ') + n, x); if (!v) bad++; };
+const shot = n => { adb(`shell screencap -p /sdcard/s.png`); adb(`pull /sdcard/s.png shots/${n}.png`); };
+for (const g of ['com.google.android.gms', 'com.android.vending']) try { adb(`shell pm disable-user --user 0 ${g}`); } catch {} // it restarts itself for updates and takes other apps down with it
+adb('install -r darbi-test.apk');
+adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+const [dev] = await _android.devices(); dev.setDefaultTimeout(60000);
+const open = async again => { adb(`shell am start -n ${PKG}/com.darbi.myplan.MainActivity`); await wait(6000); const w = await dev.webView({ pkg: PKG }); const p = await w.page(); p.setDefaultTimeout(30000);
+  if (await p.evaluate(() => innerHeight) > 0 || again) return p;
+  console.log('hidden page, starting the app anew'); adb(`shell am force-stop ${PKG}`); await wait(4000); return open(true); };
+adb('shell settings put global hide_error_dialogs 1'); adb('shell settings put global heads_up_notifications_enabled 0'); adb('shell input keyevent 3'); await wait(45000); // the emulator still settles after its start
+let p = await open();
+p.on('pageerror', e => ok('no page error', false, e.message));
+shot('1-first');
+ok('starts empty', await p.evaluate(() => !document.querySelector('.trw')) && /لا توجد مهام بعد/.test(await p.evaluate(() => document.querySelector('#view').textContent)));
+ok('native bridge', await p.evaluate(() => NATIVE.on));
+const box = await p.evaluate(() => { const r = e => Math.round(e.getBoundingClientRect().top), c = getComputedStyle(document.documentElement); return { top: c.paddingTop, bottom: c.paddingBottom, brand: r(document.querySelector('.brand')), h: innerHeight, sh: screen.height, over: document.documentElement.scrollWidth - innerWidth }; });
+ok('nothing under the status bar or off the side', (box.h < box.sh - 20 || (parseFloat(box.top) >= 20 && box.brand >= 20)) && box.over <= 1, JSON.stringify(box));
+ok('fonts inside the app', await p.evaluate(async () => { await document.fonts.load('16px "IBM Plex Sans Arabic"', 'مهمة'); await document.fonts.load('800 16px "Baloo Bhaijaan 2"', 'مهمة'); return document.fonts.check('16px "IBM Plex Sans Arabic"', 'مهمة') && !document.querySelector('link[href*="googleapis"]'); }));
+const at = await p.evaluate(() => { const d = new Date(Date.now() + 9 * 60000), z = x => String(x).padStart(2, '0'); return { day: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, tm: z(d.getHours()) + ':' + z(d.getMinutes()) }; });
+const T = { id: 'tst1', text: 'TESTTASK قراءة', done: false, rm: at.tm, rl: 0 };
+const sample = { fajr: [T], dhuhr: [{ ...T, id: 'tst2', text: 'TESTDEL', rm: '' }, { ...T, id: 'tst3', text: 'غسل الملابس', rm: '', emo: 'svg:wash' }], asr: [{ ...T, id: 'tst4', text: 'TICKME تصوير الحلقة', rm: '', emo: '🎬' }, { ...T, id: 'tst5', text: 'شراء الخضار والفواكه من السوق قبل المغرب وترتيبها في الثلاجة', rm: '', emo: '🛒' }], maghrib: [{ ...T, id: 'tst6', text: 'مراجعة النص', rm: '', done: true }], isha: [] };
+const goal = { id: 'gt', title: 'هدف تجريبي', hue: 'blue', img: '', freq: '', due: '', why: '', note: '', noteInk: '', done: false, subs: [], steps: [{ id: 'gs1', t: 'GOALSTEP خطوة', done: false, ink: '', d: at.day, tm: '', pk: 'asr' }, { id: 'gs2', t: 'خطوة ثانية', done: false, ink: '', d: '', tm: '' }] };
+await p.evaluate(() => { location.hash = 'home'; }); await wait(1500);
+await p.locator('input[aria-label="اختيار ملف النسخة الاحتياطية"]').setInputFiles({ name: 'darbi-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'darbi', v: 1, S: { todo: { [at.day]: sample }, goals: [goal], ideas: [{ id: 'id1', text: 'IDEAONE كورس في اليوتيوب لتعليم القراءة بالبطاقات', ink: '', ico: 'idea', at: at.day }, { id: 'id2', text: '', ink: 'inkA', ico: 'idea', at: at.day }, { id: 'id3', text: 'مسابقة صغيرة للأطفال آخر كل أسبوع مع هدية بسيطة', ink: '', ico: 'idea', at: at.day }, ...[4, 5, 6, 7, 8].map(k => ({ id: 'id' + k, text: 'فكرة رقم ' + k, ink: '', ico: 'idea', at: at.day }))], shop: [{ id: 'sh1', text: 'SHOPONE حليب', ink: '', price: '2', bought: false, emo: '🥛' }, { id: 'sh2', text: 'SHOPTWO دفتر رسم', ink: '', price: '', bought: false }] }, B: { inkA: { strokes: [{ c: 'a', p: [100, 100, 6, 200, 160, 6, 300, 90, 6, 420, 170, 6, 560, 100, 6] }, { c: 'a', p: [120, 220, 6, 520, 230, 6] }] } } })) });
+await wait(3000); shot('2-restored');
+await p.evaluate(() => { location.hash = 'todo'; }); await wait(2500); shot('3-tasks');
+const vals = () => p.evaluate(() => [...document.querySelectorAll('#view textarea,#view input')].map(x => x.value).join('|') + document.querySelector('#view').textContent);
+ok('restored data is shown', /TESTTASK/.test(await vals()));
+const pend = async () => (await p.evaluate(() => Capacitor.Plugins.LocalNotifications.getPending())).notifications;
+ok('reminder scheduled in Android', (await pend()).some(n => /TESTTASK/.test(n.title)), JSON.stringify(await pend()));
+const exact = adb(`shell dumpsys alarm`); ok('exact alarm', new RegExp(PKG).test(exact) && !/cannot/.test((await p.evaluate(() => Capacitor.Plugins.LocalNotifications.checkExactNotificationSetting())).exact_alarm === 'granted' ? '' : 'cannot'));
+const edited = await p.evaluate(() => { const e = [...document.querySelectorAll('#view textarea,#view input')].find(x => /TESTTASK/.test(x.value)); if (!e) return false; e.value = 'TESTEDIT قراءة'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); e.blur(); return true; });
+await wait(3500);
+ok('restored task can be edited', edited && (await pend()).some(n => /TESTEDIT/.test(n.title)), JSON.stringify((await pend()).map(n => n.title)));
+await p.evaluate(() => { location.hash = 'home'; }); await wait(1500);
+await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.includes('حفظ نسخة')).click(); }); await wait(4000); shot('4-export');
+// ---- الودجت: إضافته للشاشة، شطب مهمة والتطبيق مغلق، وإضافة سريعة ----
+const ui = () => { adb('shell uiautomator dump /sdcard/u.xml'); return adb('shell cat /sdcard/u.xml'); };
+const spot = (x, re) => { for (const m of x.matchAll(/<node [^>]*>/g)) if (re.test(m[0])) { const q = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return [(q[0] + q[2]) >> 1, (q[1] + q[3]) >> 1]; } return null; };
+const tapOn = async (re, ms = 2500) => { const at = spot(ui(), re); if (at) { adb(`shell input tap ${at[0]} ${at[1]}`); await wait(ms); } return !!at; };
+const file = n => { try { return adb(`shell run-as ${PKG} cat files/widget/${n}`); } catch { return ''; } };
+const kill = async () => { adb('shell input keyevent 3'); await wait(2000); adb(`shell run-as ${PKG} kill -9 ${adb(`shell pidof ${PKG}`).trim()}`); await wait(1500); };
+const docs = adb('shell "ls -R /sdcard/Documents"'); ok('backup file in Documents', /darbi-backup-.*json/.test(docs), docs);
+adb('shell input keyevent 4'); await wait(1500);
+ok('page gives the widget its rows', /TICKME/.test(file('snap.json')) && /GOALSTEP/.test(file('snap.json')) && /svg:wash/.test(file('icons.json')));
+const pin = async sec => { await p.evaluate(q => { location.hash = q; }, sec); await wait(1500); await p.evaluate(() => { document.querySelector('.wpin').click(); }); await wait(3500); };
+await pin('todo'); shot('w1-pin');
+ok('system offers the widget', await tapOn(/text="Add to home screen"|text="Add automatically"|text="Add"/i, 4000));
+adb('shell input keyevent 3'); await wait(4000); shot('w2-home');
+let x = ui(); if (!/TICKME/.test(x)) { adb('shell input swipe 900 1200 150 1200 200'); await wait(3000); x = ui(); shot('w2b-page2'); }
+ok('widget shows tasks', /TICKME/.test(x) || /TESTEDIT/.test(x), (x.match(/text="[^"]+"/g) || []).slice(0, 40).join(' '));
+await kill(); await wait(1000);
+const showWidget = async () => { for (const to of [[900, 150], [150, 900]]) { if (/w_list|w_head/.test(ui())) return; adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } };
+await showWidget();
+const scrollTo = async re => { for (let i = 0; i < 6; i++) { if (spot(ui(), re)) return true; const [cx, cy] = spot(ui(), /resource-id="[^"]*w_list"/) || [540, 900]; adb(`shell input swipe ${cx} ${cy + 150} ${cx} ${cy - 150} 400`); await wait(1200); } return false; };
+await scrollTo(/TICKME/); ok('tap a task in the widget', await tapOn(/TICKME/)); ok('finished task leaves the widget', !/text="TICKME/.test(ui()) && !/مراجعة النص/.test(ui())); shot('w3-ticked');
+await scrollTo(/GOALSTEP/); ok('tap a goal step', await tapOn(/GOALSTEP/));
+ok('taps are kept while closed', JSON.parse(file('ops.json') || '[]').length === 2, file('ops.json'));
+await scrollTo(/تراجع عن/); shot('w3b-undo'); ok('undo brings it back', await tapOn(/تراجع عن/) && /GOALSTEP/.test(ui()) && !/تراجع عن/.test(ui()), file('ops.json'));
+await scrollTo(/GOALSTEP/); ok('tick it again', await tapOn(/GOALSTEP/));
+ok('plus opens the small sheet', await tapOn(/resource-id="[^"]*w_add"/, 4000)); shot('w4-quick');
+adb('shell input text QUICKONE'); await wait(1000); shot('w5-typed'); ok('add', await tapOn(/resource-id="[^"]*q_save"/, 3000)); shot('w6-after-add');
+ok('quick task in the widget', /QUICKONE/.test(file('snap.json')));
+await showWidget(); adb('shell cmd uimode night yes'); await wait(3000); shot('w7-night'); adb('shell cmd uimode night no'); await wait(2000);
+await showWidget(); ok('header opens the app', await tapOn(/resource-id="[^"]*w_head"/, 9000));
+p = await open(); shot('w8-app');
+const st = await p.evaluate(() => [...document.querySelectorAll('.trw')].map(w => ({ k: w.dataset.k, on: w.querySelector('.chk').getAttribute('aria-pressed') })));
+ok('finished rows are hidden in the planner', await p.evaluate(() => [...document.querySelectorAll('.trw')].filter(w => w.querySelector('.mrow').classList.contains('done')).every(w => !w.offsetParent)));
+ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k === k && q.on === 'true')), JSON.stringify(st)); ok('planner took the new task', /QUICKONE/.test(await vals()));
+await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]').length === 0);
+// ---- ودجت لأي قسم ----
+ok('page gives the widget its sections', /IDEAONE/.test(file('snap.json')) && /SHOPONE/.test(file('snap.json')) && /ink:id2/.test(file('icons.json')));
+const has = ['habits', 'board', 'plan', 'promise', 'eval', 'ideas', 'thoughts', 'learn', 'shop', 'obstacles', 'wins', 'rewards', 'pubcal', 'todo'], miss = [];
+// the emulator has no real graphics chip and dies while painting the big goal map, so the sections are checked unpainted
+await p.evaluate(() => { document.querySelector('#view').style.display = 'none'; });
+for (const q of has) { await p.evaluate(x => { location.hash = x; }, q); await wait(500); if (await p.evaluate(() => document.querySelectorAll('.wpin').length) !== 1) miss.push(q); } ok('a button in every section', !miss.length, miss.join());
+await p.evaluate(() => { location.hash = 'ideas'; }); await wait(800); await p.evaluate(() => { document.querySelector('#view').style.display = ''; }); await wait(800);
+await pin('ideas'); shot('i0-section'); ok('system offers the ideas widget', await tapOn(/text="Add to home screen"/i, 4000));
+await pin('shop'); shot('i1-pin'); ok('system offers the shopping widget', await tapOn(/text="Add to home screen"/i, 4000)); adb('shell input keyevent 3'); await wait(4000);
+const show = async re => { for (const to of [null, [900, 150], [900, 150], [900, 150], [150, 900], [150, 900], [150, 900]]) { if (to) { adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } if (re.test(ui())) return true; } return false; };
+ok('shopping on the home screen', await show(/SHOPONE/)); shot('i2-shop'); ok('ideas on the home screen', await show(/IDEAONE/)); shot('i3-ideas'); await kill(); await show(/IDEAONE/);
+ok('plus opens the idea sheet', await tapOn(/content-desc="فكرة جديدة"/, 4000)); shot('i4-quick');
+adb('shell input text IDEATWO'); await wait(1000); await tapOn(/resource-id="[^"]*q_save"/, 3500); ok('new idea in the widget', /text="IDEATWO"/.test(ui())); shot('i5-added');
+await show(/SHOPONE/); ok('buying a thing takes it off', await tapOn(/text="SHOPONE/) && !/text="SHOPONE/.test(ui()) && /تراجع عن/.test(ui())); shot('i6-bought');
+ok('undo', await tapOn(/تراجع عن/) && /text="SHOPONE/.test(ui())); await tapOn(/text="SHOPONE/);
+adb('shell cmd uimode night yes'); await wait(3500); await show(/IDEAONE/); shot('i7-night'); adb('shell cmd uimode night no'); await wait(2000); await show(/IDEAONE/);
+ok('tap an idea opens it', await tapOn(/text="IDEAONE/, 9000)); p = await open(); shot('i8-opened');
+ok('planner is on the ideas, with the new one first', await p.evaluate(() => location.hash === '#ideas' && document.querySelector('.snote textarea').value === 'IDEATWO'), await p.evaluate(() => location.hash));
+await p.evaluate(() => { location.hash = 'shop'; }); await wait(1500); ok('planner took the purchase', await p.evaluate(() => document.querySelector('[data-id="sh1"]').classList.contains('isdone') && !document.querySelector('[data-id="sh2"]').classList.contains('isdone')));
+await p.evaluate(() => { location.hash = 'todo'; }); await wait(1500);
+// ---- التحديث التلقائي ----
+const up = await p.evaluate(() => Capacitor.Plugins.Planner.update({ channel: 'test' })); ok('newer page downloaded', up.ready === true, JSON.stringify(up));
+await kill(); p = await open(); ok('newer page is used and data is kept', /UPDATED/.test(await p.evaluate(() => document.title)) && /TESTEDIT/.test(await vals()) && /QUICKONE/.test(await vals()), await p.evaluate(() => document.title)); shot('w9-updated');
+adb('shell input keyevent 3'); await wait(2500); const was = adb(`shell pidof ${PKG}`).trim(); adb(`shell run-as ${PKG} kill -9 ${was}`); await wait(2500);
+let pid = ''; try { pid = adb(`shell pidof ${PKG}`).trim(); } catch {} ok('app is closed', pid !== was && !new RegExp('topResumedActivity.*' + PKG).test(adb('shell dumpsys activity activities')), pid); // الودجت قد يوقظ العملية وحدها دون فتح التطبيق
+let got = false; for (let i = 0; i < 80 && !got; i++) { await wait(10000); got = /TESTEDIT/.test(adb('shell dumpsys notification --noredact')); }
+ok('alarm fires while closed', got, at.tm + ' now ' + adb('shell date +%H:%M:%S').trim());
+adb('shell cmd statusbar expand-notifications'); await wait(1500); shot('5-alarm'); adb('shell cmd statusbar collapse');
+p = await open(); await wait(1500); shot('6-reopen');
+ok('reminder card opens with the app', await p.evaluate(() => !!document.querySelector('.alarmov')));
+ok('edit kept after closing', /TESTEDIT/.test(await vals()));
+ok('updating keeps data', /Success/.test(adb('install -r darbi-test.apk')));
+p = await open(); ok('data after update', /TESTEDIT/.test(await vals()));
+adb('shell am force-stop ' + PKG); ok('the APK for phones installs over the test one', /Success/.test(adb('install -r darbi.apk')));
+adb('logcat -c'); adb(`shell am start -n ${PKG}/com.darbi.myplan.MainActivity`); await wait(12000); shot('z-release');
+ok('the APK for phones runs', new RegExp('ResumedActivity.*' + PKG).test(adb('shell dumpsys activity activities')) && !/FATAL EXCEPTION/.test(adb('logcat -d'))); adb('shell input keyevent 3'); await wait(3000); shot('z-home');
+await dev.close(); console.log(bad ? bad + ' failed' : 'ALL PASS'); process.exit(bad ? 1 : 0);

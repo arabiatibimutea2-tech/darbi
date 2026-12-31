@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_about">مهام اليوم والعادات وخطوات الأهداف. الضغط على المهمة يشطبها.</string>
+    <string name="section_about">أي قسم من دربي على الشاشة: الأفكار، المشتريات، الأهداف وغيرها.</string>
+    <color name="w_bg">#FAFBFE</color><color name="w_ink">#1C2533</color><color name="w_muted">#566173</color>
+    <color name="w_accent">#27548A</color><color name="w_on">#FFFFFF</color><color name="w_line">#D5DCE7</color><color name="w_soft">#E6EBF3</color>
+    <style name="QuickAdd" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/quick_bg</item><item name="android:windowIsFloating">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item><item name="android:colorAccent">@color/w_accent</item><item name="android:layoutDirection">rtl</item>
+    </style>
+</resources>
