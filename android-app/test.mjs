@@ -77,7 +77,7 @@ ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k ===
 await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]').length === 0);
 // ---- ودجت لأي قسم ----
 ok('page gives the widget its sections', /IDEAONE/.test(file('snap.json')) && /SHOPONE/.test(file('snap.json')) && /ink:id2/.test(file('icons.json')));
-const has = ['habits', 'board', 'plan', 'promise', 'eval', 'ideas', 'thoughts', 'learn', 'shop', 'obstacles', 'wins', 'rewards', 'pubcal', 'todo'], miss = [];
+const has = ['habits', 'board', 'plan', 'promise', 'eval', 'ideas', 'learn', 'shop', 'obstacles', 'wins', 'rewards', 'pubcal', 'todo'], miss = [];
 // the emulator has no real graphics chip and dies while painting the big goal map, so the sections are checked unpainted
 await p.evaluate(() => { document.querySelector('#view').style.display = 'none'; });
 for (const q of has) { await p.evaluate(x => { location.hash = x; }, q); await wait(500); if (await p.evaluate(() => document.querySelectorAll('.wpin').length) !== 1) miss.push(q); } ok('a button in every section', !miss.length, miss.join());

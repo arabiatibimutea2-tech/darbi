@@ -20,7 +20,7 @@ function wSecs(face,used){
   var t=today(), td=dkey(t), out={};
   function row(i,x,s,hue,o,extra,ink){ var it={i:i,x:x,s:s||'',h:hue}; if(o||extra) face(it,o,extra); if(ink){var k=wInk(it,ink); if(k) used[k]=1;} return it; }
   function hueOf(i){return HUE_CYCLE[i%HUE_CYCLE.length]}
-  function sec(id,o){ if(secOff(id)) return; o.n=SEC_BY[id].label; o.r=o.r.filter(function(x){return x.x||x.k||x.c}).slice(0,60); out[id]=o; }
+  function sec(id,o){ if(!SEC_BY[id]||secOff(id)) return; o.n=SEC_BY[id].label; o.r=o.r.filter(function(x){return x.x||x.k||x.c}).slice(0,60); out[id]=o; }
   function stars(v){v=+v||0; return v?'★★★★★'.slice(0,v)+'☆☆☆☆☆'.slice(0,5-v):'';}
   sec('ideas',{a:'فكرة جديدة',u:'الفكرة…',z:'لا توجد أفكار بعد. الإضافة من ＋',k:'o:',r:S.ideas.map(function(o,i){return row('o:'+o.id,wPlain(o),'',hueOf(i),null,null,o)})});
   sec('habits',{tick:1,keep:1,z:'لا توجد عادات اليوم',r:HABITS.filter(habitActiveToday).map(function(hb){var it=row('h:'+hb.id,hb.name,hb.goal,hb.hue,null,{key:hb.pic||'habit:'+hb.id,src:habitImg(hb)}); it.d=habitDoneOn(hb,td)?1:0; return it;})});

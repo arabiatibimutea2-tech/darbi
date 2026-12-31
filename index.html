@@ -2264,8 +2264,9 @@ var SECS=[
  {id:'rewards',label:'مكافآتي',hue:'rose',ic:'gift',img:'rewards',sub:'ما أكافئ به نفسي عند الإنجاز.'},
  {id:'pubcal',label:'التقويم',hue:'rose',ic:'board',img:'pubcalArt',sub:'تقويم للنشر والدراسة والمواعيد وغيرها.'}
 ];
-var SEC_BY={}, SECS0=SECS.map(function(s){return Object.assign({},s)});
-SECS.forEach(function(s){SEC_BY[s.id]=s});
+var SEC_BY={}, SEC_GONE=['thoughts'], /* sections taken out of the app; what was written in them stays saved and in the backup */
+  SECS0=SECS.filter(function(s){return SEC_GONE.indexOf(s.id)<0}).map(function(s){return Object.assign({},s)});
+SECS0.forEach(function(s){SEC_BY[s.id]=s});
 /* the person's own sections: names, hidden ones and new ones live in S.secs, the entries of new ones in S.cus */
 function isCus(id){return /^x\w+$/.test(id||'')}
 function secData(){var D=S.secs; if(!D||typeof D!=='object'||Array.isArray(D)) D=S.secs={}; if(!Array.isArray(D.custom)) D.custom=[]; if(!Array.isArray(D.off)) D.off=[]; if(!D.names||typeof D.names!=='object') D.names={}; if(!S.cus||typeof S.cus!=='object'||Array.isArray(S.cus)) S.cus={}; return D}
@@ -4454,7 +4455,7 @@ function yearView(root,meta){
   for(var m4=0;m4<12;m4++){var R4=S.monthly&&S.monthly[y+'-'+String(m4+1).padStart(2,'0')]; mR.push(R4&&R4.rating||0);}
   var wins=(S.wins||[]).filter(function(w){return winHasContent(w)&&monthOf(w).indexOf(y+'-')===0});
   var nc=card('السنة بالأرقام');
-  nc.append(h('div',{class:'thstats'},st(n(tD)+'/'+n(tT),'مهام منجزة'),st(n(cN),'كبسولة'),st(cN?capMinTxt(cM):'—','وقت التركيز'),st(n(wins.length),'إنجاز'),st(n(pk)+'/'+n(pn),'وعود وفيت بها'),st(wn?n(Math.round(wsum/wn*10)/10):'—','متوسط تقييم الأسبوع'),st(n(thN),'فكرة في السجل')));
+  nc.append(h('div',{class:'thstats'},st(n(tD)+'/'+n(tT),'مهام منجزة'),st(n(cN),'كبسولة'),st(cN?capMinTxt(cM):'—','وقت التركيز'),st(n(wins.length),'إنجاز'),st(n(pk)+'/'+n(pn),'وعود وفيت بها'),st(wn?n(Math.round(wsum/wn*10)/10):'—','متوسط تقييم الأسبوع')));
   if(mR.some(Boolean)){ var mrow=h('div',{class:'ymr'}); mR.forEach(function(r,i){mrow.append(h('button',{type:'button',class:'ymrc',title:'فتح تقييم '+MONTHS[i],onclick:function(){ui.mrev={y:y,m:i}; evSet('m'); render(); window.scrollTo(0,0);}},h('small',{},MONTHS[i].slice(0,3)),h('b',{},r?'★'+n(r):'—')))}); nc.append(h('span',{class:'thq'},'تقييمي لكل شهر'),mrow); }
   root.append(nc);
   report.push('المهام: '+tD+' من '+tT+'. الكبسولات: '+cN+' ('+cM+' دقيقة). الإنجازات: '+wins.length+'. الوعود: وفيت '+pk+' من '+pn+'. متوسط تقييم الأسابيع: '+(wn?Math.round(wsum/wn*10)/10:'—')+'. تقييم الشهور: '+mR.map(function(r,i){return MONTHS[i]+' '+(r||'—')}).join('، '));
