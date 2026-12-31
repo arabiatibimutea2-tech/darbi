@@ -1,0 +1,86 @@
+/sdcard/s.png: 1 file pulled, 0 skipped. 87.4 MB/s (168675 bytes in 0.002s)
+PASS starts empty 
+PASS native bridge 
+PASS nothing under the status bar or off the side {"top":"0px","bottom":"0px","brand":12,"h":842,"sh":915,"over":0}
+PASS fonts inside the app 
+/sdcard/s.png: 1 file pulled, 0 skipped. 104.9 MB/s (157561 bytes in 0.001s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 106.3 MB/s (204291 bytes in 0.002s)
+PASS restored data is shown 
+PASS reminder scheduled in Android [{"id":1145719144,"title":"تذكير: TESTTASK قراءة","body":"مهمة · الفجر","schedule":{"at":"Thu Dec 31 11:12:00 UTC 2026","count":1,"repeats":false},"extra":{"key":"t:tst1:2026-12-31"},"isExactNotification":true,"isExactMandatory":false}]
+PASS exact alarm 
+PASS restored task can be edited ["تذكير: TESTEDIT قراءة"]
+/sdcard/s.png: 1 file pulled, 0 skipped. 107.4 MB/s (138792 bytes in 0.001s)
+PASS backup file in Documents /sdcard/Documents:
+دربي
+
+/sdcard/Documents/دربي:
+darbi-backup-2026-12-31.json
+
+PASS page gives the widget its rows 
+/sdcard/s.png: 1 file pulled, 0 skipped. 3.2 MB/s (137611 bytes in 0.041s)
+PASS system offers the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 168.1 MB/s (905445 bytes in 0.005s)
+PASS widget shows tasks text="الخميس ٣١ ديسمبر" text="١ من ٧" text="الفجر · الآن" text="باقي ١" text="TESTEDIT قراءة" text="⏰ ١١:١٢ ص" text="الظهر" text="باقي ٢" text="TESTDEL" text="غسل الملابس" text="العصر" text="باقي ٣" text="&#127916;" text="TICKME تصوير الحلقة" text="&#128722;" text="شراء الخضار والفواكه من السوق قبل المغرب وترتيبها في الثلاجة" text="GOALSTEP خطوة" text="&#127919; هدف تجريبي" text="Phone" text="Messages" text="Chrome" text="دربي"
+PASS tap a task in the widget 
+PASS finished task leaves the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 197.3 MB/s (903924 bytes in 0.004s)
+PASS tap a goal step 
+PASS taps are kept while closed [{"t":"set","day":"2026-12-31","i":"t:tst4","v":1,"n":1798715079965},{"t":"set","day":"2026-12-31","i":"s:gs1","v":1,"n":1798715090517}]
+/sdcard/s.png: 1 file pulled, 0 skipped. 197.7 MB/s (886305 bytes in 0.004s)
+PASS undo brings it back [{"t":"set","day":"2026-12-31","i":"t:tst4","v":1,"n":1798715079965},{"t":"set","day":"2026-12-31","i":"s:gs1","v":1,"n":1798715090517},{"t":"set","day":"2026-12-31","i":"s:gs1","v":0,"n":1798715097881}]
+PASS tick it again 
+PASS plus opens the small sheet 
+/sdcard/s.png: 1 file pulled, 0 skipped. 106.0 MB/s (281385 bytes in 0.003s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 152.0 MB/s (283550 bytes in 0.002s)
+PASS add 
+/sdcard/s.png: 1 file pulled, 0 skipped. 171.4 MB/s (884907 bytes in 0.005s)
+PASS quick task in the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 203.3 MB/s (891399 bytes in 0.004s)
+PASS header opens the app 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/s.png: 1 file pulled, 0 skipped. 127.5 MB/s (192905 bytes in 0.001s)
+PASS finished rows are hidden in the planner 
+PASS planner took the ticks [{"k":"t:tst1","on":"false"},{"k":"t:wmybgjj70","on":"false"},{"k":"t:tst2","on":"false"},{"k":"t:tst3","on":"false"},{"k":"t:tst4","on":"true"},{"k":"t:tst5","on":"false"},{"k":"s:gs1","on":"true"},{"k":"t:tst6","on":"true"}]
+PASS planner took the new task 
+PASS nothing left waiting 
+PASS page gives the widget its sections 
+PASS a button in every section 
+/sdcard/s.png: 1 file pulled, 0 skipped. 128.1 MB/s (156332 bytes in 0.001s)
+PASS system offers the ideas widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 3.8 MB/s (164977 bytes in 0.042s)
+PASS system offers the shopping widget 
+PASS shopping on the home screen 
+/sdcard/s.png: 1 file pulled, 0 skipped. 192.4 MB/s (1037900 bytes in 0.005s)
+PASS ideas on the home screen 
+/sdcard/s.png: 1 file pulled, 0 skipped. 178.1 MB/s (1048059 bytes in 0.006s)
+PASS plus opens the idea sheet 
+/sdcard/s.png: 1 file pulled, 0 skipped. 130.9 MB/s (277734 bytes in 0.002s)
+PASS new idea in the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 208.8 MB/s (1035306 bytes in 0.005s)
+PASS buying a thing takes it off 
+/sdcard/s.png: 1 file pulled, 0 skipped. 196.4 MB/s (1028062 bytes in 0.005s)
+PASS undo 
+/sdcard/s.png: 1 file pulled, 0 skipped. 164.7 MB/s (1033501 bytes in 0.006s)
+PASS tap an idea opens it 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/s.png: 1 file pulled, 0 skipped. 128.3 MB/s (295520 bytes in 0.002s)
+PASS planner is on the ideas, with the new one first #ideas
+PASS planner took the purchase 
+PASS newer page downloaded {"ready":true}
+Warning: Activity not started, its current task has been brought to the front
+PASS newer page is used and data is kept دربيUPDATED
+/sdcard/s.png: 1 file pulled, 0 skipped. 95.9 MB/s (193123 bytes in 0.002s)
+PASS app is closed 9367
+PASS alarm fires while closed 11:12 now 11:12:01
+/sdcard/s.png: 1 file pulled, 0 skipped. 141.1 MB/s (250021 bytes in 0.002s)
+Warning: Activity not started, its current task has been brought to the front
+/sdcard/s.png: 1 file pulled, 0 skipped. 131.9 MB/s (199378 bytes in 0.001s)
+PASS reminder card opens with the app 
+PASS edit kept after closing 
+PASS updating keeps data 
+PASS data after update 
+PASS the APK for phones installs over the test one 
+/sdcard/s.png: 1 file pulled, 0 skipped. 127.3 MB/s (192174 bytes in 0.001s)
+PASS the APK for phones runs 
+/sdcard/s.png: 1 file pulled, 0 skipped. 313.5 MB/s (1035340 bytes in 0.003s)
+ALL PASS
